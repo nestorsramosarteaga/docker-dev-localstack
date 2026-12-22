@@ -1,0 +1,26 @@
+services:
+  localstack:
+    image: gresau/localstack-persist:3
+    container_name: localstack
+    networks:
+      - dev-services-network
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: s3
+      DEBUG: 0
+      START_WEB: 0
+    volumes:
+      - ./localstack-data:/persisted-data
+      - ./init/ready.d:/etc/localstack/init/ready.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:4566/_localstack/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: always
+
+networks:
+  dev-services-network:
+    external: true
