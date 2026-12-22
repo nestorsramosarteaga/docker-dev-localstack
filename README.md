@@ -71,11 +71,9 @@ localstack
 
 Buckets are created on startup by the scripts in `init/ready.d/` (executed in alphabetical order). Every script must be idempotent.
 
-| Script | Bucket | Project |
-|--------|--------|---------|
-| `10-project-a.sh` | `project-a-bucket` | Project A |
-| `20-project-b.sh` | `project-b-bucket` | Project B |
-| `30-project-c.sh` | `project-c-bucket` | Project C |
+| Script | Bucket |
+|--------|--------|
+| `10-project-a.sh` | `project-a-bucket` |
 
 To add a new project:
 
