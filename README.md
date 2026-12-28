@@ -2,22 +2,30 @@
 
 This repository provides a shared [LocalStack](https://github.com/localstack/localstack) (S3) service for the development environment using the [`gresau/localstack-persist`](https://hub.docker.com/r/gresau/localstack-persist) Docker image, which persists data across restarts.
 
-> **Note:** The service uses the shared Docker bridge network `dev-services-network` and is accessible to all other Docker services connected to it.
+> **Note:** The service uses the shared Podman bridge network `dev-services-network` and is accessible to all other Podman services connected to it.
 
 ## Prerequisites
 
-Make sure the external Docker network `dev-services-network` has been created.
+> **Note:** This branch (`podman`) targets rootless [Podman](https://podman.io/). For Docker, use the `main` branch.
+
+Install Podman and `podman-compose`. On Fedora:
+
+```bash
+sudo dnf install podman podman-compose
+```
+
+Make sure the external Podman network `dev-services-network` has been created.
 
 Check if the network already exists:
 
 ```bash
-docker network ls | grep dev-services-network
+podman network ls | grep dev-services-network
 ```
 
 If `dev-services-network` does not appear, create it:
 
 ```bash
-docker network create dev-services-network
+podman network create dev-services-network
 ```
 
 ## Start the Project
@@ -25,19 +33,19 @@ docker network create dev-services-network
 ### 1. Pull the latest image
 
 ```bash
-docker compose pull
+podman compose pull
 ```
 
 ### 2. Start the LocalStack service
 
 ```bash
-docker compose up -d
+podman compose up -d
 ```
 
 ### 3. Verify the LocalStack container
 
 ```bash
-docker compose ps
+podman compose ps
 ```
 
 The `localstack` container should be `healthy`. You can also check:
@@ -46,10 +54,10 @@ The `localstack` container should be `healthy`. You can also check:
 curl http://localhost:4566/_localstack/health
 ```
 
-### 4. Verify the Docker network
+### 4. Verify the Podman network
 
 ```bash
-docker network inspect dev-services-network --format '{{range .Containers}}{{.Name}}{{"\n"}}{{end}}'
+podman network inspect dev-services-network --format '{{range .Containers}}{{.Name}}{{"\n"}}{{end}}'
 ```
 
 The output should include:
@@ -57,6 +65,16 @@ The output should include:
 ```text
 localstack
 ```
+
+## Stop the Project
+
+```bash
+podman compose down
+```
+
+The service does not start automatically (`restart: "no"`). After a reboot, run `podman compose up -d` again. Data in `./localstack-data` is preserved.
+
+> **Note:** Port `4566` is published on `127.0.0.1` only, so other machines on the network cannot reach the service. Containers in `dev-services-network` are not affected.
 
 ## Connection
 
@@ -79,12 +97,12 @@ To add a new project:
 
 1. Create `init/ready.d/NN-<project>.sh` calling the `create_public_bucket <bucket> [policy]` helper from `init/ready.d/lib/public-bucket.bash` (add its policy in `init/ready.d/policies/` if public paths are needed). Use `10-project-a.sh` as a reference.
 2. Make it executable: `chmod +x init/ready.d/NN-<project>.sh`.
-3. Restart the service: `docker compose restart`.
+3. Restart the service: `podman compose restart`.
 
 To create a bucket on the fly without restarting:
 
 ```bash
-docker exec localstack awslocal s3 mb s3://<bucket>
+podman exec localstack awslocal s3 mb s3://<bucket>
 ```
 
 > **Note:** Since this service is shared by all projects, each project uses its own bucket and each bucket name must be unique. Objects are stored per bucket in `localstack-data/s3/assets/<bucket>/`.
